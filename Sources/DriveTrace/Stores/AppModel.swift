@@ -137,15 +137,16 @@ import DriveCore
         if selection.hasPrefix("drive:") { return drives.first { $0.id == String(selection.dropFirst(6)) }?.name ?? "Shared Drive" }
         return ["all":"All files", "my":"My Drive", "shared":"Shared with me", "newest":"Newest items", "largest":"Largest files", "activity":"Activity", "history":"Observed history", "security":"Sharing audit", "storage":"Storage overview", "watches":"Folder watches", "trash":"Trash"][selection] ?? "DriveTrace"
     }
+    /// Keep the Google connector available for explicit sign-in after startup fails.
     func start() async {
         guard !ready && !starting else { return }; starting = true
         defer { ready = true; starting = false }
         do {
+            client = GoogleClient(tokens: credentials, session: URLSession(configuration: .ephemeral))
             try await previewStore.clear()
             try FileManager.default.createDirectory(at: baseURL, withIntermediateDirectories: true)
             let demo = UserDefaults.standard.bool(forKey: "demoMode")
             if !demo { try await restoreConnection() }
-            client = GoogleClient(tokens: credentials, session: URLSession(configuration: .ephemeral))
             try await openDatabase(demo: demo)
             if autoRefresh && connected { setPolling(true) }
         } catch { self.error = error.localizedDescription }
